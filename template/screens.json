@@ -1,0 +1,26 @@
+{
+ "version": 1,
+ "app": "{{SLUG}}",
+ "device": "iphone",
+ "notes": "Map of this app's screens and flows for the App Garden design canvas. Keep it current as screens change. Capture must stay read-only: steps may only navigate, click tabs, open panels, scroll; never create, change or delete real data.",
+ "groups": [
+  {
+   "id": "main",
+   "label": "Main"
+  }
+ ],
+ "screens": [
+  {
+   "id": "home",
+   "label": "Home",
+   "group": "main",
+   "path": "/",
+   "steps": [
+    {
+     "wait": 800
+    }
+   ]
+  }
+ ],
+ "flows": []
+}

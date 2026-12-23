@@ -1,0 +1,32 @@
+# Template for /etc/systemd/system/appdock.service
+# Render placeholders ({{USER}}, {{HOME}}, {{UID}}, {{APPDOCK_DIR}}) during install — see INSTALL.md.
+[Unit]
+Description=App Garden (app launcher on :80, per-app proxies, shared flip-to-agent editor)
+After=network-online.target docker.service user@{{UID}}.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{USER}}
+Group={{USER}}
+WorkingDirectory={{APPDOCK_DIR}}
+ExecStart=/usr/bin/node {{APPDOCK_DIR}}/server.js
+Environment=PORT=80
+Environment=HOME={{HOME}}
+Environment=PATH={{HOME}}/.local/bin:/usr/local/bin:/usr/bin:/bin
+# Talk to the user's systemd manager (agent jobs run as transient user units)
+Environment=XDG_RUNTIME_DIR=/run/user/{{UID}}
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{{UID}}/bus
+# Claude Code uses the host's claude.ai subscription login by default, never a stray API key.
+UnsetEnvironment=ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL
+# Only privilege beyond the normal user: binding port 80.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+Restart=always
+RestartSec=3
+KillMode=mixed
+TimeoutStopSec=15
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

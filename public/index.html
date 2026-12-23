@@ -1,0 +1,1196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>App Garden</title>
+<meta name="apple-mobile-web-app-title" content="App Garden">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="shortcut icon" href="/favicon.ico">
+<link rel="manifest" href="/manifest.webmanifest">
+<style>
+  :root {
+    --lawn-top: #d8e5cf;
+    --lawn-mid: #cddcc2;
+    --lawn-bot: #c1d3b5;
+    --forest-ink: #1b3022;
+    --sage-muted: #4b6552;
+    --card: #f9fbf7;
+    --line: rgba(27, 51, 33, 0.12);
+    --accent: #2d6a4f;
+    --red: #c94a3f;
+    --amber: #e09b2d;
+    --squircle-shadow:
+      0 11px 24px -6px rgba(27, 51, 33, 0.17),
+      0 3px 7px -2px rgba(27, 51, 33, 0.10),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    width: 100%;
+    min-height: 100%;
+    background: var(--lawn-bot);
+    color: var(--forest-ink);
+    font-family: "Plus Jakarta Sans", "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  .lawn {
+    position: relative;
+    width: 100%;
+    min-height: 100dvh;
+    padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background:
+      linear-gradient(128deg, rgba(255, 254, 242, 0.44) 0%, rgba(255, 254, 242, 0.12) 26%, transparent 48%),
+      linear-gradient(132deg, transparent 34%, rgba(255, 253, 238, 0.26) 49%, transparent 64%),
+      radial-gradient(ellipse 80% 42% at 14% 8%, rgba(255, 255, 244, 0.42) 0%, transparent 62%),
+      radial-gradient(ellipse 75% 50% at 88% 85%, rgba(132, 170, 116, 0.36) 0%, transparent 65%),
+      linear-gradient(180deg, var(--lawn-top) 0%, var(--lawn-mid) 52%, var(--lawn-bot) 100%);
+    overflow: hidden;
+  }
+
+  .lawn-inner {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    max-width: 420px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  @media (min-width: 601px) {
+    .lawn { padding-left: 32px; padding-right: 32px; }
+    .lawn-inner { max-width: 580px; }
+  }
+  @media (min-width: 901px) {
+    .lawn-inner { max-width: 720px; }
+  }
+
+  /* ── Layered botanical foliage (background & corners, never intercepts taps) ── */
+  .foliage-layer {
+    position: fixed;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .foliage-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .foliage-tl {
+    top: -6px; left: -10px; width: 170px; height: 150px;
+    transform-origin: top left;
+    animation: slowBreeze 9s ease-in-out infinite;
+  }
+  .foliage-tr {
+    top: -8px; right: -12px; width: 165px; height: 145px;
+    transform-origin: top right;
+    animation: slowBreeze 10.5s ease-in-out 1.4s infinite;
+  }
+  .foliage-bl {
+    bottom: -10px; left: -14px; width: 220px; height: 205px;
+    transform-origin: bottom left;
+    animation: slowBreeze 8.5s ease-in-out 0.6s infinite;
+  }
+  .foliage-br {
+    bottom: -10px; right: -14px; width: 230px; height: 210px;
+    transform-origin: bottom right;
+    animation: slowBreeze 9.5s ease-in-out 2s infinite;
+  }
+  @keyframes slowBreeze {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(1.6deg); }
+  }
+
+  /* ── Header ── */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 54px 28px 4px;
+    gap: 10px;
+  }
+
+  .header h1 {
+    font-size: 27px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: var(--forest-ink);
+    white-space: nowrap;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.68);
+    border: 1px solid rgba(255, 255, 255, 0.88);
+    box-shadow: 0 2px 8px rgba(31, 56, 36, 0.08);
+    font-size: 12px;
+    font-weight: 600;
+    color: #26462f;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    white-space: nowrap;
+  }
+
+  .pill-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #48a653;
+    flex: none;
+  }
+  .pill-dot.building {
+    background: var(--amber);
+    animation: pulseDot 1.6s ease-in-out infinite;
+  }
+
+  /* ── Garden Grid ── */
+  .garden-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: 16px;
+    row-gap: 32px;
+    padding: 8px 2px 32px;
+    flex: 1;
+    align-content: start;
+  }
+  @media (min-width: 601px) {
+    .garden-grid { grid-template-columns: repeat(4, 1fr); column-gap: 22px; row-gap: 36px; }
+  }
+  @media (min-width: 901px) {
+    .garden-grid { grid-template-columns: repeat(5, 1fr); column-gap: 26px; row-gap: 38px; }
+  }
+
+  .empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 40px 16px;
+    color: var(--sage-muted);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  /* ── App Tile ("Plot") ── */
+  .plot {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-decoration: none;
+    color: var(--forest-ink);
+    background: none;
+    border: 0;
+    font: inherit;
+    transform: translate(var(--nx, 0px), var(--ny, 0px)) rotate(var(--rot, 0deg));
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  .plot:hover {
+    transform: translate(var(--nx, 0px), calc(var(--ny, 0px) - 3px)) rotate(0deg);
+  }
+  .plot:active {
+    transform: translate(var(--nx, 0px), calc(var(--ny, 0px) + 1px)) scale(0.96);
+  }
+
+  .tile-wrap {
+    position: relative;
+    width: 86px;
+    height: 86px;
+  }
+
+  .tile {
+    position: relative;
+    z-index: 2;
+    width: 86px;
+    height: 86px;
+    border-radius: 23px;
+    background: var(--bg, #ffffff);
+    border: 1px solid rgba(27, 51, 33, 0.06);
+    box-shadow: var(--squircle-shadow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .tile svg {
+    width: 52px;
+    height: 52px;
+  }
+
+  .tile img.app-icon {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: inherit;
+  }
+
+  /* ── Per-tile sprouts & tendrils ── */
+  .leaf {
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+    transform-origin: bottom center;
+    animation: gentleSway var(--dur, 5.5s) ease-in-out var(--delay, 0s) infinite;
+  }
+  .leaf.tr { top: -15px; right: -10px; width: 34px; height: 28px; }
+  .leaf.tl { top: -15px; left: -10px; width: 34px; height: 28px; }
+  .leaf.bl { bottom: -9px; left: -12px; width: 30px; height: 24px; transform-origin: top right; }
+  .leaf.br { bottom: -9px; right: -12px; width: 30px; height: 24px; transform-origin: top left; }
+
+  @keyframes gentleSway {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(3.6deg); }
+  }
+
+  /* Status dot (only shown when building or stopped/error) */
+  .sdot {
+    position: absolute;
+    z-index: 4;
+    top: -3px;
+    right: -3px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    border: 2.5px solid #e6efe0;
+    box-shadow: 0 2px 4px rgba(27, 51, 33, 0.22);
+  }
+  .sdot.building {
+    background: var(--amber);
+    animation: pulseDot 1.5s ease-in-out infinite;
+  }
+  .sdot.warn {
+    background: var(--red);
+  }
+  @keyframes pulseDot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.22); opacity: 0.7; }
+  }
+
+  /* Subtle manage button on desktop hover (mobile uses long-press) */
+  .mgr-btn {
+    position: absolute;
+    z-index: 5;
+    top: -6px;
+    left: -6px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1px solid rgba(27, 51, 33, 0.14);
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--sage-muted);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(27, 51, 33, 0.14);
+    opacity: 0;
+    transition: opacity 150ms ease, background 150ms ease;
+  }
+  .mgr-btn:hover { background: #fff; color: var(--forest-ink); }
+  @media (hover: hover) {
+    .mgr-btn { display: inline-flex; }
+    .plot:hover .mgr-btn, .mgr-btn:focus-visible { opacity: 1; }
+  }
+
+  .label {
+    margin-top: 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--forest-ink);
+    text-align: center;
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+
+  .plot.plant-plot .tile {
+    background: rgba(255, 255, 255, 0.42);
+    border: 1.5px dashed rgba(39, 77, 48, 0.42);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  }
+  .plot.plant-plot .label { color: #2b5035; }
+
+  /* ── Floating Frosted Bottom Dock ── */
+  .bottom-dock {
+    position: relative;
+    z-index: 4;
+    margin-top: auto;
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 18px;
+    padding: 10px 22px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.64);
+    border: 1px solid rgba(255, 255, 255, 0.88);
+    box-shadow: 0 8px 24px rgba(31, 56, 36, 0.11);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #274730;
+  }
+
+  .bottom-dock a {
+    color: inherit;
+    text-decoration: none;
+    padding: 2px 4px;
+    border-radius: 6px;
+    transition: color 140ms ease;
+  }
+  .bottom-dock a:hover { color: var(--forest-ink); }
+
+  .dock-sep {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: rgba(45, 79, 53, 0.34);
+  }
+
+  /* ── Botanical Modals (New App + Manage App) ── */
+  dialog {
+    margin: auto;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 22px;
+    padding: 22px;
+    width: min(420px, calc(100vw - 32px));
+    background: var(--card);
+    color: var(--forest-ink);
+    box-shadow: 0 24px 48px rgba(21, 42, 27, 0.24);
+  }
+  dialog::backdrop {
+    background: rgba(22, 40, 27, 0.36);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+  dialog h2 { margin: 0 0 12px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  dialog label { display: block; font-size: 13px; font-weight: 600; color: var(--sage-muted); margin: 12px 0 5px; }
+  dialog input, dialog textarea {
+    width: 100%;
+    font: inherit;
+    font-size: 16px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: #ffffff;
+    color: var(--forest-ink);
+    outline: none;
+  }
+  dialog input:focus, dialog textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.14);
+  }
+  dialog textarea { resize: vertical; min-height: 88px; }
+  .hint { font-size: 12.5px; color: var(--sage-muted); margin-top: 6px; min-height: 16px; }
+  .err { color: var(--red); font-size: 13px; margin-top: 8px; min-height: 18px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .btn {
+    border: 0;
+    border-radius: 11px;
+    padding: 10px 15px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--accent);
+    color: #fff;
+    transition: opacity 140ms ease;
+  }
+  .btn:hover { opacity: 0.92; }
+  .btn:disabled { opacity: 0.5; cursor: default; }
+  .btn.ghost { background: rgba(45, 106, 79, 0.10); color: var(--forest-ink); }
+  .btn.danger { background: var(--red); color: #fff; }
+  dialog pre {
+    background: #1a281e;
+    color: #dce8dc;
+    padding: 12px;
+    border-radius: 12px;
+    max-height: 220px;
+    overflow: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    white-space: pre-wrap;
+    margin-top: 12px;
+  }
+
+
+  /* ── Publish pill & modal ── */
+  .pub-pill {
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
+  }
+  .pub-pill:hover {
+    background: rgba(255, 255, 255, 0.88);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(31, 56, 36, 0.12);
+  }
+  .pub-pill:active { transform: translateY(0) scale(0.98); }
+  .pub-dot { background: #2d6a4f; }
+  .pub-pill.warn .pub-dot { background: var(--red); }
+  dialog.pub-dlg { width: min(440px, calc(100vw - 28px)); }
+  .pub-badge {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 11px; border-radius: 12px; margin-top: 12px;
+    font-size: 12.5px; font-weight: 600;
+    background: rgba(45, 106, 79, 0.10); color: var(--accent);
+  }
+  .pub-badge.fail { background: rgba(198, 40, 40, 0.11); color: var(--red); }
+  .pub-list {
+    margin: 12px 0 0; padding: 0; list-style: none;
+    max-height: 170px; overflow: auto;
+    border-radius: 14px; background: rgba(27, 51, 33, 0.045);
+    border: 1px solid rgba(27, 51, 33, 0.07);
+  }
+  .pub-list li {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 8px 11px; font-size: 12.5px; line-height: 1.35;
+    border-bottom: 1px solid rgba(27, 51, 33, 0.06);
+  }
+  .pub-list li:last-child { border-bottom: 0; }
+  .pub-hash {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px; color: var(--accent); flex: none;
+  }
+  .pub-sub { color: var(--forest-ink); overflow-wrap: anywhere; }
+  .pub-sec { margin-top: 12px; font-size: 12px; font-weight: 600; color: var(--sage-muted); }
+  .pub-ok {
+    margin-top: 12px; padding: 10px 12px; border-radius: 12px;
+    background: rgba(45, 106, 79, 0.11); color: var(--forest-ink);
+    font-size: 13px; line-height: 1.4;
+  }
+  .pub-ok a { color: var(--accent); font-weight: 600; }
+
+  /* ── Manage sheet ── */
+  dialog:focus, dialog:focus-visible { outline: none; }
+  dialog.manage {
+    position: relative;
+    width: min(400px, calc(100vw - 28px));
+    padding: 22px 20px 16px;
+    border-radius: 28px;
+    background: linear-gradient(180deg, #fbfdf9 0%, #f3f7f0 100%);
+    box-shadow: 0 30px 60px -12px rgba(21, 42, 27, 0.35), 0 0 0 1px rgba(27, 51, 33, 0.06);
+  }
+  dialog.manage[open] { animation: mIn 220ms cubic-bezier(.2,.9,.3,1.15); }
+  @keyframes mIn { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: none; } }
+  .manage button { font-family: inherit; cursor: pointer; -webkit-appearance: none; appearance: none; }
+  .manage button:focus { outline: none; }
+  .manage button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .m-x {
+    position: absolute; top: 14px; right: 14px;
+    width: 32px; height: 32px; border: 0; border-radius: 50%;
+    display: grid; place-items: center;
+    background: rgba(27, 51, 33, 0.07); color: var(--sage-muted);
+  }
+  .m-x svg { width: 16px; height: 16px; }
+  .m-x:hover { background: rgba(27, 51, 33, 0.12); }
+  .m-head { display: flex; align-items: center; gap: 14px; padding-right: 36px; }
+  .m-icon {
+    position: relative; flex: none;
+    width: 60px; height: 60px; border-radius: 16px; overflow: hidden;
+    background: var(--bg, #f8fbf7);
+    box-shadow: 0 6px 14px -4px rgba(27, 51, 33, 0.25), inset 0 0 0 1px rgba(27, 51, 33, 0.06);
+  }
+  .m-icon svg, .m-icon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .m-icon svg { inset: 14%; width: 72%; height: 72%; }
+  .m-titles { min-width: 0; }
+  .m-titles h2 { margin: 0 0 5px; font-size: 21px; line-height: 1.15; overflow-wrap: anywhere; }
+  .m-status {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px 3px 8px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 600;
+    background: rgba(45, 106, 79, 0.11); color: var(--accent);
+  }
+  .m-status i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .m-status.warn { background: rgba(224, 155, 45, 0.16); color: #9a6410; }
+  .m-status.building { background: rgba(58, 124, 165, 0.13); color: #2f6a8f; }
+  .m-status.building i { animation: mPulse 1.2s ease-in-out infinite; }
+  @keyframes mPulse { 50% { opacity: 0.3; } }
+  .m-desc { margin: 14px 2px 0; font-size: 14px; line-height: 1.45; color: var(--sage-muted); }
+  .m-open {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    width: 100%; margin-top: 18px; padding: 14px; border: 0; border-radius: 16px;
+    font-size: 16px; font-weight: 700; color: #fff;
+    background: linear-gradient(180deg, #357a5a 0%, #2a6249 100%);
+    box-shadow: 0 8px 18px -8px rgba(45, 106, 79, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    transition: transform 120ms ease, filter 120ms ease;
+  }
+  .m-open svg { width: 18px; height: 18px; }
+  .m-open:hover { filter: brightness(1.06); }
+  .m-open:active, .m-act:active { transform: scale(0.97); }
+  .m-grid { display: flex; gap: 8px; margin-top: 10px; }
+  .m-grid > .m-act { flex: 1 1 0; min-width: 0; }
+  .m-act {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 13px 4px 11px; border: 0; border-radius: 16px;
+    background: #fff; color: var(--forest-ink);
+    font-size: 12px; font-weight: 600; letter-spacing: -0.01em;
+    box-shadow: 0 1px 2px rgba(27, 51, 33, 0.06), inset 0 0 0 1px rgba(27, 51, 33, 0.07);
+    transition: transform 120ms ease, background 120ms ease;
+  }
+  .m-act svg { width: 22px; height: 22px; color: var(--accent); }
+  .m-act:hover { background: #f6faf3; }
+  .m-act.on { background: rgba(45, 106, 79, 0.10); }
+  .m-act[hidden] { display: none; }
+  .manage #aConfirm label { margin-top: 14px; }
+  .manage .err { min-height: 0; margin-top: 8px; }
+  .manage .err:empty { margin: 0; }
+  .m-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line);
+  }
+  .m-meta { font-size: 12px; color: var(--sage-muted); opacity: 0.85; font-variant-numeric: tabular-nums; }
+  .m-del {
+    border: 0; background: none; padding: 6px 8px; border-radius: 10px;
+    font-size: 13.5px; font-weight: 600; color: var(--red);
+  }
+  .m-del:hover { background: rgba(201, 74, 63, 0.09); }
+  .m-del.armed { background: var(--red); color: #fff; padding: 8px 14px; }
+  .m-del:disabled { opacity: 0.5; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .leaf, .foliage-layer, .sdot.building, .pill-dot.building { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="lawn">
+  <!-- Open lawn grass tufts, clovers & tiny wildflower accents -->
+  <svg class="foliage-bg" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+    <!-- Multi-blade grass tufts in lawn gaps -->
+    <g stroke="#507a47" stroke-width="1.35" stroke-linecap="round" opacity="0.30">
+      <path d="M58 148 Q53 139 48 135 M60 148 Q61 135 64 129 M62 148 Q68 141 72 138"/>
+      <path d="M326 176 Q321 168 317 165 M328 176 Q329 164 333 158 M330 176 Q335 170 339 168"/>
+      <path d="M132 304 Q128 296 123 292 M134 304 Q135 292 138 286 M136 304 Q142 297 146 294"/>
+      <path d="M254 466 Q249 458 245 454 M256 466 Q257 454 261 448 M258 466 Q264 459 268 456"/>
+      <path d="M74 584 Q69 575 64 571 M76 584 Q77 570 81 563 M78 584 Q84 576 89 573"/>
+      <path d="M312 612 Q307 604 302 601 M314 612 Q315 600 319 594 M316 612 Q322 606 326 604"/>
+      <path d="M192 678 Q187 669 182 666 M194 678 Q195 664 199 658 M196 678 Q202 671 206 668"/>
+    </g>
+    <!-- Scattered 3-leaf clover clusters in open gaps -->
+    <g transform="translate(262, 298) rotate(12)" fill="#5e8d53" opacity="0.32">
+      <ellipse cx="0" cy="-4.2" rx="2.7" ry="3.7"/>
+      <ellipse cx="-3.8" cy="1.3" rx="2.7" ry="3.7" transform="rotate(-62 -3.8 1.3)"/>
+      <ellipse cx="3.8" cy="1.3" rx="2.7" ry="3.7" transform="rotate(62 3.8 1.3)"/>
+    </g>
+    <g transform="translate(128, 464) rotate(-16)" fill="#5e8d53" opacity="0.30">
+      <ellipse cx="0" cy="-3.8" rx="2.5" ry="3.4"/>
+      <ellipse cx="-3.5" cy="1.2" rx="2.5" ry="3.4" transform="rotate(-62 -3.5 1.2)"/>
+      <ellipse cx="3.5" cy="1.2" rx="2.5" ry="3.4" transform="rotate(62 3.5 1.2)"/>
+    </g>
+    <g transform="translate(248, 636) rotate(22)" fill="#5e8d53" opacity="0.30">
+      <ellipse cx="0" cy="-4.2" rx="2.8" ry="3.8"/>
+      <ellipse cx="-3.9" cy="1.3" rx="2.8" ry="3.8" transform="rotate(-62 -3.9 1.3)"/>
+      <ellipse cx="3.9" cy="1.3" rx="2.8" ry="3.8" transform="rotate(62 3.9 1.3)"/>
+    </g>
+    <g transform="translate(142, 650) rotate(-8)" fill="#6a9a5e" opacity="0.28">
+      <ellipse cx="0" cy="-3.6" rx="2.4" ry="3.2"/>
+      <ellipse cx="-3.3" cy="1.1" rx="2.4" ry="3.2" transform="rotate(-62 -3.3 1.1)"/>
+      <ellipse cx="3.3" cy="1.1" rx="2.4" ry="3.2" transform="rotate(62 3.3 1.1)"/>
+    </g>
+    <!-- Delicate tiny wildflowers in the lower lawn -->
+    <g transform="translate(114, 696)" opacity="0.82">
+      <circle cx="0" cy="-3.4" r="2.2" fill="#fffdf4"/>
+      <circle cx="3.2" cy="-1" r="2.2" fill="#fffdf4"/>
+      <circle cx="2" cy="2.8" r="2.2" fill="#fffdf4"/>
+      <circle cx="-2" cy="2.8" r="2.2" fill="#fffdf4"/>
+      <circle cx="-3.2" cy="-1" r="2.2" fill="#fffdf4"/>
+      <circle cx="0" cy="0" r="1.9" fill="#eab846"/>
+    </g>
+    <g transform="translate(278, 682)" opacity="0.82">
+      <circle cx="0" cy="-2.8" r="1.8" fill="#fbe486"/>
+      <circle cx="2.6" cy="-0.8" r="1.8" fill="#fbe486"/>
+      <circle cx="1.6" cy="2.3" r="1.8" fill="#fbe486"/>
+      <circle cx="-1.6" cy="2.3" r="1.8" fill="#fbe486"/>
+      <circle cx="-2.6" cy="-0.8" r="1.8" fill="#fbe486"/>
+      <circle cx="0" cy="0" r="1.4" fill="#d9942a"/>
+    </g>
+  </svg>
+
+  <!-- Upper-left overhanging leafy sprig -->
+  <svg class="foliage-layer foliage-tl" viewBox="0 0 170 150" fill="none" aria-hidden="true">
+    <path d="M-4 8 C34 18, 68 38, 98 68" stroke="#4f8245" stroke-width="2" stroke-linecap="round" opacity="0.48"/>
+    <path d="M18 14 C36 2, 54 6, 56 20 C42 26, 26 24, 18 14 Z" fill="#6ea65d" opacity="0.42"/>
+    <path d="M44 26 C40 46, 26 54, 16 48 C18 34, 30 24, 44 26 Z" fill="#5d944e" opacity="0.38"/>
+    <path d="M58 34 C76 22, 92 28, 92 42 C78 46, 64 44, 58 34 Z" fill="#7eb66a" opacity="0.40"/>
+    <path d="M74 48 C68 64, 54 70, 46 62 C50 50, 62 44, 74 48 Z" fill="#689f58" opacity="0.34"/>
+    <path d="M-6 42 C18 46, 36 62, 48 86" stroke="#4f8245" stroke-width="1.6" stroke-linecap="round" opacity="0.38"/>
+    <path d="M14 52 C28 46, 38 56, 34 68 C22 70, 12 62, 14 52 Z" fill="#82ba6e" opacity="0.36"/>
+  </svg>
+
+  <!-- Upper-right overhanging fern frond -->
+  <svg class="foliage-layer foliage-tr" viewBox="0 0 165 145" fill="none" aria-hidden="true">
+    <path d="M170 6 C132 18, 102 36, 74 66" stroke="#4c7d42" stroke-width="2" stroke-linecap="round" opacity="0.44"/>
+    <path d="M144 16 C126 4, 110 10, 110 24 C124 28, 138 24, 144 16 Z" fill="#72aa61" opacity="0.40"/>
+    <path d="M122 28 C128 46, 140 54, 150 46 C146 34, 134 26, 122 28 Z" fill="#5c934e" opacity="0.36"/>
+    <path d="M104 38 C86 28, 72 36, 74 48 C88 52, 98 48, 104 38 Z" fill="#81b96d" opacity="0.38"/>
+    <path d="M90 52 C96 66, 108 72, 116 64 C112 52, 100 48, 90 52 Z" fill="#679e57" opacity="0.32"/>
+  </svg>
+
+  <!-- Lower-left lush botanical corner (fern fronds, clovers, curving stems, wildflowers) -->
+  <svg class="foliage-layer foliage-bl" viewBox="0 0 220 205" fill="none" aria-hidden="true">
+    <!-- Deep back fern frond -->
+    <path d="M-8 212 C18 164, 52 118, 104 78" stroke="#3f6f38" stroke-width="2.4" stroke-linecap="round" opacity="0.55"/>
+    <path d="M22 162 C6 146, 10 124, 28 122 C36 138, 34 152, 22 162 Z" fill="#4f8545" opacity="0.50"/>
+    <path d="M36 146 C58 144, 74 158, 70 174 C52 174, 40 162, 36 146 Z" fill="#487c3f" opacity="0.46"/>
+    <path d="M52 126 C36 110, 42 90, 58 90 C66 104, 62 116, 52 126 Z" fill="#5d9650" opacity="0.48"/>
+    <path d="M68 112 C88 108, 102 120, 96 134 C80 134, 70 124, 68 112 Z" fill="#568d4a" opacity="0.44"/>
+    <path d="M84 94 C72 80, 78 66, 92 68 C96 78, 92 88, 84 94 Z" fill="#6da65c" opacity="0.44"/>
+    <!-- Mid curving leafy stem -->
+    <path d="M12 214 C56 184, 102 164, 158 158" stroke="#4d8243" stroke-width="2.1" stroke-linecap="round" opacity="0.58"/>
+    <path d="M52 188 C44 166, 62 148, 80 156 C80 174, 68 186, 52 188 Z" fill="#6ba65a" opacity="0.58"/>
+    <path d="M92 172 C88 150, 108 136, 124 146 C122 162, 108 172, 92 172 Z" fill="#7cb768" opacity="0.56"/>
+    <path d="M126 164 C132 146, 150 140, 162 152 C154 166, 138 170, 126 164 Z" fill="#88c273" opacity="0.52"/>
+    <!-- Front grass blades -->
+    <g stroke="#3d6c36" stroke-width="2" stroke-linecap="round" opacity="0.55">
+      <path d="M6 210 Q14 170 28 148"/>
+      <path d="M16 212 Q32 180 54 162"/>
+      <path d="M36 212 Q46 190 68 176"/>
+      <path d="M86 212 Q98 190 116 178"/>
+      <path d="M112 212 Q128 194 146 188"/>
+    </g>
+    <!-- Foreground clover cluster -->
+    <g transform="translate(88, 194) rotate(-14)" fill="#58924b" opacity="0.68">
+      <ellipse cx="0" cy="-6" rx="4.2" ry="5.6"/>
+      <ellipse cx="-5.6" cy="1.9" rx="4.2" ry="5.6" transform="rotate(-62 -5.6 1.9)"/>
+      <ellipse cx="5.6" cy="1.9" rx="4.2" ry="5.6" transform="rotate(62 5.6 1.9)"/>
+    </g>
+    <!-- Tiny cream daisy & buttercup -->
+    <g transform="translate(46, 164)" opacity="0.92">
+      <circle cx="0" cy="-4.5" r="2.8" fill="#fffdf4"/>
+      <circle cx="4.3" cy="-1.4" r="2.8" fill="#fffdf4"/>
+      <circle cx="2.7" cy="3.6" r="2.8" fill="#fffdf4"/>
+      <circle cx="-2.7" cy="3.6" r="2.8" fill="#fffdf4"/>
+      <circle cx="-4.3" cy="-1.4" r="2.8" fill="#fffdf4"/>
+      <circle cx="0" cy="0" r="2.4" fill="#eab846"/>
+    </g>
+    <g transform="translate(134, 184)" opacity="0.88">
+      <circle cx="0" cy="-3.4" r="2.1" fill="#fae282"/>
+      <circle cx="3.2" cy="-1" r="2.1" fill="#fae282"/>
+      <circle cx="2" cy="2.8" r="2.1" fill="#fae282"/>
+      <circle cx="-2" cy="2.8" r="2.1" fill="#fae282"/>
+      <circle cx="-3.2" cy="-1" r="2.1" fill="#fae282"/>
+      <circle cx="0" cy="0" r="1.6" fill="#d9942a"/>
+    </g>
+  </svg>
+
+  <!-- Lower-right lush botanical corner -->
+  <svg class="foliage-layer foliage-br" viewBox="0 0 230 210" fill="none" aria-hidden="true">
+    <!-- Deep back fern frond -->
+    <path d="M238 216 C206 164, 168 118, 114 76" stroke="#3f6f38" stroke-width="2.4" stroke-linecap="round" opacity="0.54"/>
+    <path d="M204 166 C220 148, 214 126, 196 124 C188 140, 192 154, 204 166 Z" fill="#4f8545" opacity="0.48"/>
+    <path d="M188 148 C166 146, 150 160, 154 176 C172 176, 184 164, 188 148 Z" fill="#487c3f" opacity="0.45"/>
+    <path d="M170 126 C186 110, 180 90, 164 90 C156 104, 160 116, 170 126 Z" fill="#5d9650" opacity="0.48"/>
+    <path d="M154 112 C134 108, 120 120, 126 134 C142 134, 152 124, 154 112 Z" fill="#568d4a" opacity="0.43"/>
+    <path d="M136 92 C148 78, 142 64, 128 66 C124 76, 128 86, 136 92 Z" fill="#6da65c" opacity="0.42"/>
+    <!-- Mid curving leafy stem -->
+    <path d="M214 218 C168 186, 120 168, 66 164" stroke="#4d8243" stroke-width="2.1" stroke-linecap="round" opacity="0.56"/>
+    <path d="M172 192 C180 170, 162 152, 144 160 C144 178, 156 190, 172 192 Z" fill="#6ba65a" opacity="0.56"/>
+    <path d="M132 176 C136 154, 116 140, 100 150 C102 166, 116 176, 132 176 Z" fill="#7cb768" opacity="0.54"/>
+    <path d="M98 168 C92 150, 74 144, 62 156 C70 170, 86 174, 98 168 Z" fill="#88c273" opacity="0.50"/>
+    <!-- Front grass blades -->
+    <g stroke="#3d6c36" stroke-width="2" stroke-linecap="round" opacity="0.54">
+      <path d="M222 214 Q212 172 196 148"/>
+      <path d="M208 216 Q192 182 170 164"/>
+      <path d="M188 216 Q176 192 154 178"/>
+      <path d="M138 216 Q124 192 104 182"/>
+      <path d="M108 216 Q92 198 76 192"/>
+    </g>
+    <!-- Foreground clover cluster -->
+    <g transform="translate(150, 196) rotate(16)" fill="#58924b" opacity="0.66">
+      <ellipse cx="0" cy="-6" rx="4.2" ry="5.6"/>
+      <ellipse cx="-5.6" cy="1.9" rx="4.2" ry="5.6" transform="rotate(-62 -5.6 1.9)"/>
+      <ellipse cx="5.6" cy="1.9" rx="4.2" ry="5.6" transform="rotate(62 5.6 1.9)"/>
+    </g>
+    <!-- Tiny wildflowers -->
+    <g transform="translate(182, 166)" opacity="0.92">
+      <circle cx="0" cy="-4.3" r="2.7" fill="#fffdf4"/>
+      <circle cx="4.1" cy="-1.3" r="2.7" fill="#fffdf4"/>
+      <circle cx="2.5" cy="3.5" r="2.7" fill="#fffdf4"/>
+      <circle cx="-2.5" cy="3.5" r="2.7" fill="#fffdf4"/>
+      <circle cx="-4.1" cy="-1.3" r="2.7" fill="#fffdf4"/>
+      <circle cx="0" cy="0" r="2.3" fill="#eab846"/>
+    </g>
+    <g transform="translate(96, 188)" opacity="0.88">
+      <circle cx="0" cy="-3.5" r="2.2" fill="#fae282"/>
+      <circle cx="3.3" cy="-1.1" r="2.2" fill="#fae282"/>
+      <circle cx="2.1" cy="2.9" r="2.2" fill="#fae282"/>
+      <circle cx="-2.1" cy="2.9" r="2.2" fill="#fae282"/>
+      <circle cx="-3.3" cy="-1.1" r="2.2" fill="#fae282"/>
+      <circle cx="0" cy="0" r="1.7" fill="#d9942a"/>
+    </g>
+  </svg>
+
+  <div class="lawn-inner">
+    <header class="header">
+      <h1>App Garden</h1>
+      <button type="button" class="pill pub-pill" id="pubBtn" hidden><span class="pill-dot pub-dot"></span><span id="pubBtnTxt">Publish</span></button>
+    </header>
+
+    <main class="garden-grid" id="grid">
+      <div class="empty">Loading garden…</div>
+    </main>
+
+    <nav class="bottom-dock" aria-label="Garden navigation">
+      <a id="cvLink" href="/canvas">Canvas</a>
+      <span class="dock-sep" aria-hidden="true"></span>
+      <a id="txLink" href="/transcripts">Transcripts</a>
+    </nav>
+  </div>
+</div>
+
+<dialog id="newDlg">
+  <form method="dialog" id="newForm">
+    <h2>Plant a new app</h2>
+    <label for="nName">Name</label>
+    <input id="nName" maxlength="60" required autocomplete="off" placeholder="e.g. Grocery list">
+    <label for="nPrompt">Initial prompt (optional)</label>
+    <textarea id="nPrompt" rows="3" maxlength="4000" placeholder="What should it do? The editor starts building right away while Docker sets up."></textarea>
+    <div class="hint" id="nSlug"></div>
+    <div class="err" id="nErr"></div>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="nCancel">Cancel</button>
+      <button type="submit" class="btn" id="nGo">Plant</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="appDlg" class="manage">
+  <button type="button" class="m-x" id="aClose" aria-label="Close">
+    <svg viewBox="0 0 24 24" fill="none"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+  </button>
+  <div class="m-head">
+    <div class="m-icon" id="aIcon"></div>
+    <div class="m-titles">
+      <h2 id="aTitle"></h2>
+      <span class="m-status" id="aStatus"><i></i><span id="aStatusTxt"></span></span>
+    </div>
+  </div>
+  <p class="m-desc" id="aDesc" hidden></p>
+  <button type="button" class="m-open" id="aOpen">
+    Open
+    <svg viewBox="0 0 24 24" fill="none"><path d="M8 16L16 8M10 8h6v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div class="m-grid">
+    <button type="button" class="m-act mg" id="aStart">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg><span>Start</span>
+    </button>
+    <button type="button" class="m-act mg" id="aStop">
+      <svg viewBox="0 0 24 24" fill="none"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor"/></svg><span>Stop</span>
+    </button>
+    <button type="button" class="m-act mg" id="aLogs">
+      <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4.5" width="16" height="15" rx="3.5" stroke="currentColor" stroke-width="1.9"/><path d="M8 10l2.5 2.2L8 14.5M12.5 14.5H16" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Logs</span>
+    </button>
+    <button type="button" class="m-act" id="aCv">
+      <svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="4.5" width="7.5" height="6.5" rx="2" stroke="currentColor" stroke-width="1.9"/><rect x="13" y="13" width="7.5" height="6.5" rx="2" stroke="currentColor" stroke-width="1.9"/><path d="M11 7.8h3.5a2 2 0 012 2V13" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Canvas</span>
+    </button>
+    <button type="button" class="m-act" id="aTx">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M5 6.5A2.5 2.5 0 017.5 4h9A2.5 2.5 0 0119 6.5v7a2.5 2.5 0 01-2.5 2.5H11l-4.5 3.5V16h0A2.5 2.5 0 015 13.5z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 8.5h6M9 11.5h4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Transcripts</span>
+    </button>
+  </div>
+  <pre id="aLog" hidden></pre>
+  <div id="aConfirm" hidden>
+    <label for="aConfirmIn" id="aConfirmLbl"></label>
+    <input id="aConfirmIn" autocomplete="off" autocapitalize="off">
+  </div>
+  <div class="err" id="aErr"></div>
+  <div class="m-foot">
+    <span class="m-meta" id="aMeta"></span>
+    <button type="button" class="m-del mg" id="aDelete">Delete…</button>
+  </div>
+</dialog>
+
+
+<dialog id="pubDlg" class="manage pub-dlg">
+  <button type="button" class="m-x" id="pClose" aria-label="Close">
+    <svg viewBox="0 0 24 24" fill="none"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+  </button>
+  <div class="m-head">
+    <div class="m-titles">
+      <h2>Publish to GitHub</h2>
+      <span class="m-status" id="pRepo"><i></i><span id="pRepoTxt">origin/main</span></span>
+    </div>
+  </div>
+  <div class="pub-badge" id="pSafety">Safety &amp; PII scan: Checking…</div>
+  <pre id="pPiiOut" hidden></pre>
+  <div id="pCommitsWrap" hidden>
+    <div class="pub-sec">Unpushed commits</div>
+    <ul class="pub-list" id="pCommits"></ul>
+  </div>
+  <div id="pDirtyWrap" hidden>
+    <div class="pub-sec">Uncommitted changes</div>
+    <ul class="pub-list" id="pDirty"></ul>
+    <label for="pMsg">Commit message</label>
+    <input id="pMsg" maxlength="200" autocomplete="off" placeholder="Describe your changes">
+  </div>
+  <div class="err" id="pErr"></div>
+  <div class="pub-ok" id="pOk" hidden></div>
+  <div class="actions">
+    <button type="button" class="btn ghost" id="pCancel">Cancel</button>
+    <button type="button" class="btn" id="pGo">Publish to GitHub</button>
+  </div>
+</dialog>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let apps = [];
+let timer = null;
+
+// Keep dock links on the current protocol/host (stays HTTPS on Tailscale)
+const baseOrigin = location.protocol + '//' + location.hostname;
+$('cvLink').href = baseOrigin + '/canvas';
+$('txLink').href = baseOrigin + '/transcripts';
+
+const linkFor = (a) => {
+  if (a.https_url) return a.https_url;
+  if (a.http_url) return a.http_url;
+  return location.protocol + '//' + location.hostname + ':' + a.port + '/';
+};
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function hashStr(s) {
+  let h = 2166136261;
+  for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+// Status: only show dot on tiles when building or stopped/down/error; active apps stay crisp.
+function statusOf(a) {
+  if (a.state === 'building') return ['building', 'building…'];
+  if (a.state === 'stopped') return ['warn', 'stopped'];
+  if (a.state === 'error' && !a.up) return ['warn', 'build failed'];
+  if (a.up === true) return ['up', 'active'];
+  if (a.up === false) return ['warn', 'not answering'];
+  return ['', 'checking…'];
+}
+
+// Deterministic botanical/geometric fallback if an app has no icon yet (e.g. mid-build)
+const FALLBACK_GLYPHS = [
+  { bg: '#f8fbf7', svg: '<svg viewBox="0 0 44 44" fill="none"><path d="M22 35 V18" stroke="#2d6a4f" stroke-width="2.5" stroke-linecap="round"/><path d="M22 23 C14 16, 9 17, 10 22 C11 26, 17 26, 22 23 Z" fill="#5b9c64"/><path d="M22 19 C30 12, 35 13, 34 18 C33 22, 27 22, 22 19 Z" fill="#85c17e"/><circle cx="22" cy="11.5" r="3" fill="#e5b24c"/></svg>' },
+  { bg: '#fbfaf6', svg: '<svg viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="13" fill="#eef4ea" stroke="#4c8559" stroke-width="2.2"/><path d="M22 12 L25.5 22 L22 32 L18.5 22 Z" fill="#d48c46"/><circle cx="22" cy="22" r="2.6" fill="#2d6a4f"/></svg>' },
+  { bg: '#f8fafc', svg: '<svg viewBox="0 0 44 44" fill="none"><rect x="10" y="10" width="11" height="11" rx="3.2" fill="#3a7ca5"/><rect x="23" y="10" width="11" height="11" rx="3.2" fill="#81b96a"/><rect x="10" y="23" width="11" height="11" rx="3.2" fill="#e0a448"/><rect x="23" y="23" width="11" height="11" rx="3.2" fill="#5e8d76"/></svg>' },
+  { bg: '#fcf9f6', svg: '<svg viewBox="0 0 44 44" fill="none"><circle cx="22" cy="14" r="5" fill="#e28562"/><circle cx="29.5" cy="19.5" r="5" fill="#eab846"/><circle cx="26.5" cy="28.5" r="5" fill="#6da858"/><circle cx="17.5" cy="28.5" r="5" fill="#559ec4"/><circle cx="14.5" cy="19.5" r="5" fill="#85b974"/><circle cx="22" cy="22" r="4.2" fill="#fffdf6"/></svg>' }
+];
+
+// Richer 2- and 3-leaf sprigs + curly tendrils peeking from behind tilted tiles
+const LEAF_SPRIGS = [
+  {
+    cls: 'tr',
+    svg: '<svg class="leaf tr" viewBox="0 0 34 28" fill="none" aria-hidden="true"><path d="M8 26 C11 17, 17 10, 27 6" stroke="#4d8542" stroke-width="1.7" stroke-linecap="round"/><path d="M15 17 C12 9, 17 4, 23 7 C25 10, 20 15, 15 17 Z" fill="#78b464"/><path d="M19 14 C24 11, 30 13, 29 18 C26 21, 21 19, 19 14 Z" fill="#5e9a4e"/><path d="M11 22 C8 16, 11 12, 15 14" stroke="#6aa457" stroke-width="1.3" stroke-linecap="round"/></svg>'
+  },
+  {
+    cls: 'tl',
+    svg: '<svg class="leaf tl" viewBox="0 0 34 28" fill="none" aria-hidden="true"><path d="M26 26 C23 17, 17 10, 7 6" stroke="#4d8542" stroke-width="1.7" stroke-linecap="round"/><path d="M19 17 C22 9, 17 4, 11 7 C9 10, 14 15, 19 17 Z" fill="#6ba658"/><path d="M15 14 C10 11, 4 13, 5 18 C8 21, 13 19, 15 14 Z" fill="#84bf70"/><path d="M23 22 C26 16, 23 12, 19 14" stroke="#6aa457" stroke-width="1.3" stroke-linecap="round"/></svg>'
+  },
+  {
+    cls: 'tr',
+    svg: '<svg class="leaf tr" viewBox="0 0 34 28" fill="none" aria-hidden="true"><path d="M6 25 C12 18, 18 12, 29 9" stroke="#4c8241" stroke-width="1.6" stroke-linecap="round"/><path d="M13 18 C11 10, 17 5, 22 9 C23 12, 18 16, 13 18 Z" fill="#83be6e"/><path d="M20 13 C23 6, 29 6, 30 11 C28 14, 23 15, 20 13 Z" fill="#629d52"/><path d="M16 19 C21 17, 25 20, 23 24 C19 25, 16 22, 16 19 Z" fill="#70ab5c"/></svg>'
+  },
+  {
+    cls: 'tl',
+    svg: '<svg class="leaf tl" viewBox="0 0 34 28" fill="none" aria-hidden="true"><path d="M28 25 C22 18, 16 12, 5 9" stroke="#4c8241" stroke-width="1.6" stroke-linecap="round"/><path d="M21 18 C23 10, 17 5, 12 9 C11 12, 16 16, 21 18 Z" fill="#72ad5e"/><path d="M14 13 C11 6, 5 6, 4 11 C6 14, 11 15, 14 13 Z" fill="#88c373"/><path d="M18 19 C13 17, 9 20, 11 24 C15 25, 18 22, 18 19 Z" fill="#5e9a4e"/></svg>'
+  }
+];
+
+const SECONDARY_TENDRILS = [
+  '<svg class="leaf bl" viewBox="0 0 30 24" fill="none" aria-hidden="true"><path d="M26 4 C19 9, 13 14, 6 19" stroke="#538947" stroke-width="1.4" stroke-linecap="round"/><path d="M18 10 C12 9, 8 13, 10 17 C14 18, 18 14, 18 10 Z" fill="#74b060" opacity="0.88"/></svg>',
+  '<svg class="leaf br" viewBox="0 0 30 24" fill="none" aria-hidden="true"><path d="M4 4 C11 9, 17 14, 24 19" stroke="#538947" stroke-width="1.4" stroke-linecap="round"/><path d="M12 10 C18 9, 22 13, 20 17 C16 18, 12 14, 12 10 Z" fill="#68a455" opacity="0.88"/></svg>'
+];
+
+function fallbackIconFor(a) {
+  return FALLBACK_GLYPHS[hashStr(a.slug) % FALLBACK_GLYPHS.length];
+}
+
+function plotStyle(slug, idx) {
+  const h = hashStr(slug);
+  const rotMag = 1.4 + ((h % 13) * 0.1);
+  const rot = (idx % 2 === 0 ? -rotMag : rotMag).toFixed(1);
+  const nx = ((h >> 4) % 5) - 2;
+  const ny = ((h >> 8) % 6) - 2;
+  const dur = (4.8 + ((h >> 12) % 14) * 0.1).toFixed(1);
+  const delay = (((h >> 16) % 20) * 0.1).toFixed(1);
+  return { rot, nx, ny, dur, delay, h };
+}
+
+function tile(a, idx) {
+  const st = statusOf(a);
+  const ic = fallbackIconFor(a);
+  const ps = plotStyle(a.slug, idx);
+  const sprig = LEAF_SPRIGS[ps.h % LEAF_SPRIGS.length];
+  const extraTendril = (ps.h % 3 !== 0) ? SECONDARY_TENDRILS[ps.h % SECONDARY_TENDRILS.length] : '';
+  const showDot = st[0] === 'building' || st[0] === 'warn';
+  const style = '--rot:' + ps.rot + 'deg;--nx:' + ps.nx + 'px;--ny:' + ps.ny + 'px;--bg:' + ic.bg + ';--dur:' + ps.dur + 's;--delay:' + ps.delay + 's;';
+  const iconSrc = '/api/apps/' + encodeURIComponent(a.slug) + '/icon' + (a.state === 'running' && a.up ? '?s=1' : '');
+  return '<a class="plot" href="' + esc(linkFor(a)) + '" data-slug="' + esc(a.slug) + '" style="' + style + '" title="' + esc(a.name + ' · ' + st[1]) + '">' +
+    '<div class="tile-wrap">' +
+      sprig.svg +
+      extraTendril +
+      '<div class="tile">' + ic.svg + '<img class="app-icon" alt="" src="' + iconSrc + '" onerror="this.remove()"></div>' +
+      (showDot ? '<span class="sdot ' + st[0] + '" role="img" aria-label="' + esc(st[1]) + '"></span>' : '') +
+      '<button type="button" class="mgr-btn" data-mgr="' + esc(a.slug) + '" aria-label="Manage ' + esc(a.name) + '" title="Manage">&#8943;</button>' +
+    '</div>' +
+    '<span class="label">' + esc(a.name) + '</span>' +
+  '</a>';
+}
+
+const plusTile =
+  '<button type="button" class="plot plant-plot" id="newBtn" aria-label="New app" title="New app" style="--rot:-1.8deg;--nx:1px;--ny:2px;--dur:5.6s;--delay:0.8s;">' +
+    '<div class="tile-wrap">' +
+      '<svg class="leaf tr" viewBox="0 0 34 28" fill="none" aria-hidden="true"><path d="M9 25 C12 18, 17 12, 24 8" stroke="#538947" stroke-width="1.5" stroke-linecap="round"/><path d="M15 17 C13 11, 18 7, 23 10 C24 13, 19 16, 15 17 Z" fill="#82be6d"/></svg>' +
+      '<div class="tile">' +
+        '<svg viewBox="0 0 44 44" fill="none">' +
+          '<path d="M22 32 V19" stroke="#3c7344" stroke-width="2.3" stroke-linecap="round"/>' +
+          '<path d="M22 22.5 C17 16.5, 11.5 16.5, 11.5 21 C11.5 24.8, 17 24.8, 22 22.5 Z" fill="#67a356"/>' +
+          '<path d="M22 20 C27 13.5, 32.5 13.5, 32.5 18 C32.5 21.8, 27 21.8, 22 20 Z" fill="#89c273"/>' +
+          '<path d="M22 8 V15 M18.5 11.5 H25.5" stroke="#294f30" stroke-width="2.3" stroke-linecap="round"/>' +
+        '</svg>' +
+      '</div>' +
+    '</div>' +
+    '<span class="label">+ New App</span>' +
+  '</button>';
+
+let rendered = '';
+async function load(fresh) {
+  try {
+    const r = await fetch('/api/apps' + (fresh ? '?fresh=1' : ''), { cache: 'no-store' });
+    const d = await r.json();
+    apps = d.apps || [];
+
+    const sorted = apps.slice().sort((x, y) => String(x.name).localeCompare(String(y.name)));
+    const html = sorted.map(tile).join('') + plusTile;
+    if (html !== rendered) { rendered = html; $('grid').innerHTML = html; }
+  } catch (e) {
+    $('grid').innerHTML = '<div class="empty">Could not load apps.</div>' + plusTile;
+    rendered = '';
+  }
+  clearTimeout(timer);
+  timer = setTimeout(load, apps.some((a) => a.state === 'building' || a.up == null) ? 2500 : 15000);
+}
+
+// Long-press (mobile), right-click, or subtle ⋯ corner button opens Manage modal; tap opens app.
+let holdT = null, held = false, holdXY = null;
+$('grid').addEventListener('pointerdown', (e) => {
+  if (e.target.closest('.mgr-btn')) return;
+  const t = e.target.closest('a.plot'); if (!t) return;
+  held = false; holdXY = [e.clientX, e.clientY];
+  clearTimeout(holdT); holdT = setTimeout(() => { held = true; openManage(t.dataset.slug); }, 550);
+});
+$('grid').addEventListener('pointermove', (e) => { if (holdXY && Math.hypot(e.clientX - holdXY[0], e.clientY - holdXY[1]) > 10) clearTimeout(holdT); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => $('grid').addEventListener(n, () => { clearTimeout(holdT); holdXY = null; }));
+$('grid').addEventListener('click', (e) => {
+  const mgr = e.target.closest('.mgr-btn');
+  if (mgr) { e.preventDefault(); e.stopPropagation(); return openManage(mgr.dataset.mgr); }
+  if (e.target.closest('#newBtn')) return openNew();
+  if (held && e.target.closest('a.plot')) { e.preventDefault(); held = false; }
+});
+$('grid').addEventListener('contextmenu', (e) => {
+  const t = e.target.closest('a.plot');
+  if (t) { e.preventDefault(); clearTimeout(holdT); openManage(t.dataset.slug); }
+});
+
+// New app modal (+ Plant)
+const slugify = (s) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32);
+function openNew() {
+  $('nErr').textContent = '';
+  $('nName').value = '';
+  $('nPrompt').value = '';
+  $('nSlug').textContent = '';
+  $('newDlg').showModal();
+  $('nName').focus();
+}
+$('nCancel').onclick = () => $('newDlg').close();
+$('nName').oninput = () => { const s = slugify($('nName').value); $('nSlug').textContent = s ? 'Folder: ~/apps/' + s : ''; };
+$('newForm').onsubmit = async (e) => {
+  e.preventDefault();
+  $('nGo').disabled = true; $('nErr').textContent = '';
+  try {
+    const r = await fetch('/api/apps', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: $('nName').value, initial_prompt: $('nPrompt').value })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || r.status);
+    $('newDlg').close(); load();
+  } catch (err) { $('nErr').textContent = String(err.message || err); }
+  $('nGo').disabled = false;
+};
+
+// Manage modal (Open, Start, Stop, Logs, Canvas, Transcripts, Delete)
+let cur = null, confirmMode = false;
+function openManage(slug) {
+  cur = apps.find((a) => a.slug === slug); if (!cur) return;
+  confirmMode = false;
+  const mg = cur.kind === 'managed';
+  document.querySelectorAll('#appDlg .mg').forEach((b) => { b.hidden = !mg; });
+  const st = statusOf(cur);
+  const running = cur.state !== 'stopped' && (cur.up === true || cur.state === 'building');
+  if (mg) { $('aStart').hidden = running; $('aStop').hidden = !running; }
+  const ic = fallbackIconFor(cur);
+  $('aIcon').style.setProperty('--bg', ic.bg);
+  $('aIcon').innerHTML = ic.svg + '<img alt="" src="/api/apps/' + encodeURIComponent(cur.slug) + '/icon" onerror="this.remove()">';
+  $('aTitle').textContent = cur.name;
+  $('aStatus').className = 'm-status ' + st[0];
+  $('aStatusTxt').textContent = st[1] === 'active' ? 'Running' : st[1].charAt(0).toUpperCase() + st[1].slice(1);
+  $('aDesc').textContent = cur.description || ''; $('aDesc').hidden = !cur.description;
+  $('aMeta').textContent = 'Port ' + (cur.https_port || cur.port);
+  $('aErr').textContent = ''; $('aLog').hidden = true; $('aLogs').classList.remove('on'); $('aConfirm').hidden = true;
+  $('aDelete').textContent = 'Delete…'; $('aDelete').classList.remove('armed');
+  $('appDlg').showModal();
+  if (document.activeElement) document.activeElement.blur();
+}
+async function act(action, method) {
+  $('aErr').textContent = '';
+  const r = await fetch('/api/apps/' + cur.slug + (action ? '/' + action : ''), {
+    method: method || 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ confirm: cur.slug })
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || r.status);
+  return d;
+}
+$('aClose').onclick = () => $('appDlg').close();
+$('aOpen').onclick = () => { location.href = linkFor(cur); };
+$('aStart').onclick = async () => { try { await act('start'); $('appDlg').close(); load(); } catch (e) { $('aErr').textContent = e.message; } };
+$('aStop').onclick = async () => {
+  if (!confirm('Stop ' + cur.name + '? Its containers will be stopped until you start it again.')) return;
+  try { await act('stop'); $('appDlg').close(); load(true); } catch (e) { $('aErr').textContent = e.message; }
+};
+$('aTx').onclick = () => { location.href = baseOrigin + '/transcripts/' + encodeURIComponent(cur.slug); };
+$('aCv').onclick = () => { location.href = baseOrigin + '/canvas/' + encodeURIComponent(cur.slug); };
+$('aLogs').onclick = async () => {
+  if (!$('aLog').hidden) { $('aLog').hidden = true; $('aLogs').classList.remove('on'); return; }
+  $('aLogs').classList.add('on');
+  const r = await fetch('/api/apps/' + cur.slug + '/logs');
+  const d = await r.json();
+  $('aLog').textContent = d.log || '(empty)';
+  $('aLog').hidden = false;
+  $('aLog').scrollTop = 1e9;
+};
+$('aDelete').onclick = async () => {
+  if (!confirmMode) {
+    confirmMode = true; $('aConfirm').hidden = false;
+    $('aConfirmLbl').textContent = 'Type "' + cur.slug + '" to delete. Containers are removed; the folder moves to ~/apps/.trash.';
+    $('aConfirmIn').value = ''; $('aConfirmIn').focus(); $('aDelete').textContent = 'Delete app'; $('aDelete').classList.add('armed'); return;
+  }
+  if ($('aConfirmIn').value.trim() !== cur.slug) { $('aErr').textContent = 'Name does not match.'; return; }
+  $('aDelete').disabled = true;
+  try { await act('', 'DELETE'); $('appDlg').close(); load(true); } catch (e) { $('aErr').textContent = e.message; }
+  $('aDelete').disabled = false;
+};
+load();
+
+// Publish to GitHub flow
+let pubStatus = null;
+async function loadPublishStatus() {
+  try {
+    const r = await fetch('/api/publish/status');
+    if (!r.ok) return;
+    pubStatus = await r.json();
+    const count = (pubStatus.ahead || 0) + (pubStatus.dirty ? 1 : 0);
+    const show = !!(pubStatus.configured && count > 0);
+    $('pubBtn').hidden = !show;
+    if (show) {
+      $('pubBtnTxt').textContent = 'Publish (' + count + ')';
+      $('pubBtn').classList.toggle('warn', !pubStatus.piiOk);
+    }
+  } catch (_) {}
+}
+function renderPublishModal() {
+  if (!pubStatus) return;
+  const repoShort = (pubStatus.webUrl || pubStatus.remoteUrl || 'origin').replace(/^https?:\/\/github\.com\//, '');
+  $('pRepoTxt').textContent = repoShort + ' · ' + (pubStatus.branch || 'main');
+  $('pSafety').className = 'pub-badge' + (pubStatus.piiOk ? '' : ' fail');
+  $('pSafety').textContent = pubStatus.piiOk
+    ? 'PII & secret scan: Clean (ops/check.sh runs on publish)'
+    : 'PII / secret scan failed — fix before publishing';
+  if (!pubStatus.piiOk && pubStatus.piiIssues && pubStatus.piiIssues.length) {
+    $('pPiiOut').textContent = pubStatus.piiIssues.join('\n');
+    $('pPiiOut').hidden = false;
+  } else {
+    $('pPiiOut').hidden = true;
+  }
+  const commits = pubStatus.commits || [];
+  $('pCommitsWrap').hidden = commits.length === 0;
+  $('pCommits').innerHTML = commits.map((c) => '<li><span class="pub-hash">' + esc(c.hash) + '</span><span class="pub-sub">' + esc(c.subject) + '</span></li>').join('');
+  const dirty = pubStatus.dirtyFiles || [];
+  $('pDirtyWrap').hidden = dirty.length === 0;
+  $('pDirty').innerHTML = dirty.map((f) => '<li><span class="pub-hash">mod</span><span class="pub-sub">' + esc(f) + '</span></li>').join('');
+  $('pGo').disabled = !pubStatus.piiOk || (commits.length === 0 && dirty.length === 0);
+}
+async function openPublish() {
+  $('pErr').textContent = '';
+  $('pOk').hidden = true;
+  $('pMsg').value = '';
+  $('pubDlg').showModal();
+  await loadPublishStatus();
+  renderPublishModal();
+}
+$('pubBtn').onclick = openPublish;
+$('pClose').onclick = () => $('pubDlg').close();
+$('pCancel').onclick = () => $('pubDlg').close();
+$('pGo').onclick = async () => {
+  $('pErr').textContent = '';
+  $('pOk').hidden = true;
+  $('pGo').disabled = true;
+  $('pGo').textContent = 'Publishing…';
+  try {
+    const r = await fetch('/api/publish', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: $('pMsg').value.trim() }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) throw new Error(d.error || 'Publish failed (' + r.status + ')');
+    $('pOk').innerHTML = 'Published <code>' + esc(d.shortCommit || '') + '</code> to ' +
+      (d.url ? '<a href="' + esc(d.url) + '" target="_blank" rel="noopener">GitHub</a>' : 'GitHub') + '.';
+    $('pOk').hidden = false;
+    await loadPublishStatus();
+    renderPublishModal();
+  } catch (err) {
+    $('pErr').textContent = String(err.message || err);
+    $('pGo').disabled = false;
+  }
+  $('pGo').textContent = 'Publish to GitHub';
+};
+loadPublishStatus();
+setInterval(loadPublishStatus, 30000);
+window.addEventListener('focus', loadPublishStatus);
+
+</script>
+</body>
+</html>

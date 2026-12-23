@@ -1,0 +1,21 @@
+# App Garden (~/appdock) git repo: code only. Every editor run is one commit.
+# Runtime data / secrets / local machine config / big or rebuildable stuff stays out:
+node_modules/
+logs/
+notes/
+.appdock/
+appdock.service
+registry.json
+registry.json.tmp*
+__pycache__/
+*.pyc
+*.log
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*token*
+*secret*
+*.tgz
+*.bak*

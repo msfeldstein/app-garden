@@ -1,0 +1,7 @@
+[Unit]
+Description=App Garden: restart appdock, health-check it, roll back to the last good commit if it fails
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/appdock-safe-restart
+TimeoutStartSec=180

@@ -1,0 +1,10 @@
+# Template for /etc/systemd/system/appdock-safe-restart.path (replace {{APPDOCK_DIR}} during install)
+[Unit]
+Description=App Garden: restart appdock safely when its editor asks (Reload)
+
+[Path]
+PathChanged={{APPDOCK_DIR}}/.appdock/restart-request
+Unit=appdock-safe-restart.service
+
+[Install]
+WantedBy=multi-user.target

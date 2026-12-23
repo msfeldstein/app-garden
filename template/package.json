@@ -1,0 +1,8 @@
+{
+  "name": "{{SLUG}}",
+  "version": "0.1.0",
+  "private": true,
+  "description": "{{DESC_JSON}}",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" }
+}

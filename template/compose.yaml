@@ -1,0 +1,19 @@
+# App Garden app "{{SLUG}}". Keep the web service named "web" and keep its port mapping:
+# App Garden serves it to you on port {{PORT}} (with the editor injected) via 127.0.0.1:{{INTERNAL_PORT}}.
+# Add more services (database, cache, ...) below without host ports; persist data in ./data or named volumes.
+name: app-{{SLUG}}
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:{{INTERNAL_PORT}}:3000"
+    volumes:
+      - ./:/app
+      - /app/node_modules
+      - ${HOME}/.claude:/home/node/.claude
+    environment:
+      PORT: "3000"
+      NODE_ENV: production
+      HOME: /home/node

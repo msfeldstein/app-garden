@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""genimage: generate or edit an image for the App Garden editor (Gemini first, OpenAI gpt-image-1 if a key is set).
+
+Usage:
+  genimage "a watercolor fox in the snow"                 # new image
+  genimage -i /path/photo.jpg "make the sky purple"       # edit / use reference images (-i is repeatable)
+  genimage --aspect 16:9 --provider openai "..."          # aspect: 1:1 2:3 3:2 3:4 4:3 9:16 16:9 21:9
+
+Saves the image into $FLIPCHAT_GENERATED_DIR (set for editor runs; default
+~/.local/share/appdock-flipchat/generated) or --out-dir, and prints its absolute path plus a markdown line
+that shows it in the editor chat. Keys come from the environment or ~/.config/appdock/genimage.env
+(GEMINI_API_KEY=..., OPENAI_API_KEY=..., mode 600). Keys are never printed.
+"""
+import argparse, base64, json, mimetypes, os, re, secrets, sys, time, urllib.error, urllib.request
+
+ENV_FILE = os.path.expanduser("~/.config/appdock/genimage.env")
+GEMINI_MODELS = ["gemini-nano-banana-3", "gemini-3.1-flash-image", "gemini-2.5-flash-image"]
+OPENAI_MODEL = "gpt-image-1"
+EXT = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif"}
+_KEYS = []
+
+
+def load_keys():
+    vals = {}
+    try:
+        with open(ENV_FILE, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                vals[k.strip().removeprefix("export ").strip()] = v.strip().strip('"').strip("'")
+    except OSError:
+        pass
+    g = os.environ.get("GEMINI_API_KEY") or vals.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or vals.get("GOOGLE_API_KEY")
+    o = os.environ.get("OPENAI_API_KEY") or vals.get("OPENAI_API_KEY")
+    _KEYS.extend([k for k in (g, o) if k])
+    return g, o
+
+
+def scrub(text):
+    text = str(text)
+    for k in _KEYS:
+        text = text.replace(k, "[key]")
+    return text
+
+
+def die(msg, code=1):
+    print("genimage error: " + scrub(msg), file=sys.stderr)
+    sys.exit(code)
+
+
+def read_image(path):
+    with open(path, "rb") as f:
+        data = f.read()
+    mime = mimetypes.guess_type(path)[0] or "image/png"
+    if data[:3] == b"\xff\xd8\xff":
+        mime = "image/jpeg"
+    elif data[:8] == b"\x89PNG\r\n\x1a\n":
+        mime = "image/png"
+    elif data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        mime = "image/webp"
+    return data, mime
+
+
+def http_json(url, body, headers, timeout=240):
+    req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        raw = e.read().decode("utf-8", "replace")
+        try:
+            return e.code, json.loads(raw)
+        except ValueError:
+            return e.code, {"error": {"message": raw[:500]}}
+
+
+def explain(status, err):
+    msg = (err or {}).get("message", "") if isinstance(err, dict) else str(err)
+    st = (err or {}).get("status", "") if isinstance(err, dict) else ""
+    low = (msg + " " + st).lower()
+    hint = ""
+    if status == 402 or "credits are depleted" in low or "billing" in low or "credit" in low:
+        return (f"HTTP {status}: billing problem, the Gemini account's prepaid credits are used up or billing isn't set up. "
+                "Add funds at https://aistudio.google.com/billing and try again.")
+    if status == 429 or "resource_exhausted" in low or "quota" in low:
+        hint = " (quota/rate limit: the key's plan has no or used-up quota for this model)"
+    elif status in (401, 403):
+        hint = " (the API key was rejected or lacks access)"
+    return f"HTTP {status} {st} {msg[:400]}".strip() + hint
+
+
+def gemini(key, prompt, images, aspect, model):
+    parts = [{"text": prompt}]
+    for data, mime in images:
+        parts.append({"inline_data": {"mime_type": mime, "data": base64.b64encode(data).decode()}})
+    cfg = {"responseModalities": ["TEXT", "IMAGE"]}
+    if aspect:
+        cfg["imageConfig"] = {"aspectRatio": aspect}
+    body = json.dumps({"contents": [{"role": "user", "parts": parts}], "generationConfig": cfg}).encode()
+    errors = []
+    for m in ([model] if model else GEMINI_MODELS):
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent"
+        status, d = http_json(url, body, {"Content-Type": "application/json", "x-goog-api-key": key})
+        if status != 200:
+            errors.append(f"{m}: " + explain(status, d.get("error")))
+            if status == 402 or "credits are depleted" in json.dumps(d).lower():
+                break                      # billing is per project: other models fail the same way
+            continue
+        texts = []
+        for c in d.get("candidates") or []:
+            for p in (c.get("content") or {}).get("parts") or []:
+                inl = p.get("inlineData") or p.get("inline_data")
+                if inl and inl.get("data"):
+                    return base64.b64decode(inl["data"]), inl.get("mimeType") or inl.get("mime_type") or "image/png", m
+                if p.get("text"):
+                    texts.append(p["text"])
+        reason = ""
+        if d.get("promptFeedback"):
+            reason = " promptFeedback=" + json.dumps(d["promptFeedback"])[:300]
+        fr = [c.get("finishReason") for c in d.get("candidates") or []]
+        errors.append(f"{m}: no image returned (finish={fr}){reason} {' '.join(texts)[:300]}")
+    die("Gemini failed:\n  " + "\n  ".join(errors))
+
+
+def openai(key, prompt, images, aspect):
+    size = {"1:1": "1024x1024", "3:2": "1536x1024", "16:9": "1536x1024", "4:3": "1536x1024", "21:9": "1536x1024",
+            "2:3": "1024x1536", "9:16": "1024x1536", "3:4": "1024x1536"}.get(aspect or "", "auto")
+    auth = {"Authorization": "Bearer " + key}
+    if not images:
+        body = json.dumps({"model": OPENAI_MODEL, "prompt": prompt, "size": size, "n": 1}).encode()
+        status, d = http_json("https://api.openai.com/v1/images/generations", body, {**auth, "Content-Type": "application/json"})
+    else:
+        bnd = "----genimage" + secrets.token_hex(8)
+        chunks = []
+        def field(name, value):
+            chunks.append(f"--{bnd}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n".encode())
+        field("model", OPENAI_MODEL); field("prompt", prompt); field("size", size)
+        for i, (data, mime) in enumerate(images):
+            chunks.append(f"--{bnd}\r\nContent-Disposition: form-data; name=\"image[]\"; filename=\"in{i}.{EXT.get(mime, 'png')}\"\r\n"
+                          f"Content-Type: {mime}\r\n\r\n".encode() + data + b"\r\n")
+        chunks.append(f"--{bnd}--\r\n".encode())
+        status, d = http_json("https://api.openai.com/v1/images/edits", b"".join(chunks),
+                              {**auth, "Content-Type": f"multipart/form-data; boundary={bnd}"})
+    if status != 200:
+        die("OpenAI failed: " + explain(status, d.get("error")))
+    item = (d.get("data") or [{}])[0]
+    if not item.get("b64_json"):
+        die("OpenAI returned no image")
+    return base64.b64decode(item["b64_json"]), "image/png", OPENAI_MODEL
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Generate or edit an image (Gemini, or OpenAI gpt-image-1).")
+    ap.add_argument("prompt", nargs="+")
+    ap.add_argument("-i", "--image", action="append", default=[], help="input/reference image (repeatable)")
+    ap.add_argument("--aspect", default="", help="e.g. 1:1, 16:9, 9:16")
+    ap.add_argument("--provider", choices=["auto", "gemini", "openai"], default="auto")
+    ap.add_argument("--model", default="", help="Gemini model override")
+    ap.add_argument("--out-dir", default="")
+    ap.add_argument("--name", default="", help="file name stem")
+    a = ap.parse_args()
+    prompt = " ".join(a.prompt).strip()
+    gkey, okey = load_keys()
+    images = []
+    for p in a.image:
+        try:
+            images.append(read_image(p))
+        except OSError as e:
+            die(f"can't read input image {p}: {e}")
+    prov = a.provider
+    if prov == "auto":
+        prov = "gemini" if gkey else ("openai" if okey else "")
+    if not prov:
+        die(f"no image API key configured. Put GEMINI_API_KEY=... (or OPENAI_API_KEY=...) in {ENV_FILE} (chmod 600).", 2)
+    if prov == "gemini" and not gkey:
+        die(f"no GEMINI_API_KEY in the environment or {ENV_FILE}", 2)
+    if prov == "openai" and not okey:
+        die(f"no OPENAI_API_KEY in the environment or {ENV_FILE}", 2)
+    data, mime, model = gemini(gkey, prompt, images, a.aspect, a.model) if prov == "gemini" else openai(okey, prompt, images, a.aspect)
+    out_dir = a.out_dir or os.environ.get("FLIPCHAT_GENERATED_DIR") or os.path.expanduser("~/.local/share/appdock-flipchat/generated")
+    os.makedirs(out_dir, exist_ok=True)
+    stem = re.sub(r"[^a-z0-9]+", "-", (a.name or prompt).lower()).strip("-")[:40] or "image"
+    path = os.path.join(out_dir, f"{time.strftime('%Y%m%d-%H%M%S')}-{stem}.{EXT.get(mime, 'png')}")
+    with open(path, "wb") as f:
+        f.write(data)
+    alt = re.sub(r"[\[\]\n]", " ", prompt)[:80]
+    print(f"Saved ({model}): {path}")
+    print(f"Show it in the chat with: ![{alt}]({path})")
+
+
+if __name__ == "__main__":
+    main()
