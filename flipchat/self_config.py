@@ -23,7 +23,7 @@ CONFIG = {
     "state_dir": os.path.join(HOME, ".local", "share", "appdock-flipchat", "app-garden"),
     "unit_prefix": "appdock-fc-app-garden-",
     "systemd_user": True,
-    "flipchat_users": [USER],
+    "flipchat_users": ["owner", "mike"],
     "system_prompt": (
         f"You are the built-in editor chat of App Garden, {OWNER}'s self-hosted home page and app launcher "
         "(it lists all apps and creates new ones). The owner does not care which files were edited. When you reply, "

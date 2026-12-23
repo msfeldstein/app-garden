@@ -24,7 +24,7 @@ import time
 # Per-app configuration is injected as the module global APP before execution (see module docstring).
 APP = globals().get("APP") or {}
 PROFILE = APP.get("profile", "appdock")
-FLIPCHAT_USERS = set(APP.get("flipchat_users") or {"mike"})
+FLIPCHAT_USERS = set(APP.get("flipchat_users") or {"owner", "mike"})
 APP_SLUG = APP.get("slug", "default")
 APP_NAME = APP.get("name", APP_SLUG)
 APP_DESC = APP.get("description", "")

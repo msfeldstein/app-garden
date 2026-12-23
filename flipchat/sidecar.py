@@ -128,7 +128,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return (self.headers.get("X-Flipchat-App") or "").strip()
 
     def _require_user(self):
-        return "mike"
+        return "owner"
 
     def send_json(self, data, code=200, cache_seconds=30, no_store=False):
         body = json.dumps(data, separators=(",", ":")).encode()
